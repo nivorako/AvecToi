@@ -51,6 +51,7 @@ type TaskAttachment = {
     displayName?: string;
     description?: string;
     mimeType: string;
+    visibility?: string;
     filesize: number;
     createdAt: string;
     updatedAt: string;
@@ -129,6 +130,8 @@ export default async function TaskPage({
         );     
 
     const canUpdateCase = canCreateTask;
+
+    const canMarkPatientVisible = role === "admin" || role === "family";
 
     return (
 
@@ -215,6 +218,8 @@ export default async function TaskPage({
                                         }
                                         description={a.description}
                                         canManage={canUpdateCase}
+                                        canMarkPatientVisible={canMarkPatientVisible}
+                                        visibility={a.visibility}
                                     />
                                 ))
                             ) : (
@@ -229,7 +234,10 @@ export default async function TaskPage({
                                 Patients are read-only and cannot add documents. */}
                         {canUpdateCase ? (
                             <AddTaskAttachmentPanel canAdd={true}>
-                                <TaskAttachmentsUploader taskID={taskId} />
+                                <TaskAttachmentsUploader
+                                    taskID={taskId}
+                                    canMarkPatientVisible={canMarkPatientVisible}
+                                />
                             </AddTaskAttachmentPanel>
                         ) : (
                             <div className="mt-4 text-sm text-muted">

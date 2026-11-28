@@ -10,6 +10,8 @@ import { getRelationshipID } from "@/payload/utils/getRelationshipID";
 
 import { CASE_TYPE_OPTIONS } from "@/domain/caseTypes";
 
+const VISIBILITY_OPTIONS = ["shared", "patient", "internal"] as const;
+
 // Ensure the case associated with the task is active
 async function ensureCaseIsActive(
     req: PayloadRequest,
@@ -218,9 +220,15 @@ export const TaskAttachments: CollectionConfig = {
                         .map((m) => m.careGroup)
                         .filter(Boolean);
 
+                    const patientCareGroupIDs = myMemberships.docs
+                        .filter((m) => m.role === "patient")
+                        .map((m) => m.careGroup)
+                        .filter(Boolean);
+
                     if (
                         adminOrFamilyCareGroupIDs.length === 0 &&
-                        professionalCareGroupIDs.length === 0
+                        professionalCareGroupIDs.length === 0 &&
+                        patientCareGroupIDs.length === 0
                     ) {
                         return {
                             id: {
@@ -249,6 +257,29 @@ export const TaskAttachments: CollectionConfig = {
                         if (professionalWhere) {
                             or.push(professionalWhere);
                         }
+                    }
+
+                    /*
+                     * Patient
+                     *
+                     * Only attachments explicitly marked "patient"
+                     * are visible to the patient.
+                     */
+                    if (patientCareGroupIDs.length > 0) {
+                        or.push({
+                            and: [
+                                {
+                                    careGroup: {
+                                        in: patientCareGroupIDs,
+                                    },
+                                },
+                                {
+                                    visibility: {
+                                        equals: "patient",
+                                    },
+                                },
+                            ],
+                        });
                     }
 
                     return { or } as Where;
@@ -485,6 +516,26 @@ export const TaskAttachments: CollectionConfig = {
                     name: "description",
                     type: "textarea",
                     required: false,
+                },
+                {
+                    name: "visibility",
+                    type: "select",
+                    required: true,
+                    defaultValue: "shared",
+                    options: VISIBILITY_OPTIONS.map((value) => ({
+                        label:
+                            value === "shared"
+                                ? "Partagé"
+                                : value === "patient"
+                                  ? "Visible par le patient"
+                                  : "Interne",
+                        value,
+                    })),
+                    admin: {
+                        position: "sidebar",
+                        description:
+                            "Détermine qui peut consulter cette pièce jointe.",
+                    },
                 },
             ],
         };

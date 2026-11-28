@@ -35,7 +35,11 @@ async function canManageAttachment(args: {
     attachmentID: string;
     origin: string;
 }): Promise<
-    | { ok: true; payload: Awaited<ReturnType<typeof getPayload>> }
+    | {
+          ok: true;
+          payload: Awaited<ReturnType<typeof getPayload>>;
+          role?: string;
+      }
     | { ok: false; status: number; message: string }
 > {
     // These endpoints are called from a Client Component (menu actions). We can't use Server
@@ -149,7 +153,7 @@ async function canManageAttachment(args: {
 
     // Local API with `disableTransaction: true` helps avoid transaction errors seen on some
     // local Mongo setups during write operations.
-    return { ok: true, payload };
+    return { ok: true, payload, role };
 }
 
 export async function PATCH(
@@ -172,18 +176,43 @@ export async function PATCH(
 
     const json = (await req.json().catch(() => null)) as {
         displayName?: unknown;
+        visibility?: unknown;
     } | null;
 
-    const displayName =
-        typeof json?.displayName === "string" ? json.displayName.trim() : "";
+    const data: { displayName?: string; visibility?: string } = {};
+
+    if (typeof json?.displayName === "string") {
+        data.displayName = json.displayName.trim();
+    }
+
+    if (json?.visibility !== undefined) {
+        if (
+            typeof json.visibility !== "string" ||
+            !["shared", "patient", "internal"].includes(json.visibility)
+        ) {
+            return new Response("Invalid visibility", { status: 400 });
+        }
+        if (auth.role !== "admin" && auth.role !== "family") {
+            return Response.json(
+                {
+                    message:
+                        "Seuls admin/family peuvent modifier la visibilité patient.",
+                },
+                { status: 403 },
+            );
+        }
+        data.visibility = json.visibility;
+    }
+
+    if (Object.keys(data).length === 0) {
+        return new Response("Nothing to update", { status: 400 });
+    }
 
     try {
         const updated = await auth.payload.update({
             collection: "task-attachments",
             id,
-            data: {
-                displayName,
-            },
+            data,
             overrideAccess: true,
             disableTransaction: true,
         } as unknown as Parameters<

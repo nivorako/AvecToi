@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import Button from "@/components/ui/Button/Button";
+import Badge from "@/components/ui/Badge";
 
 type Props = {
     attachmentID: string;
@@ -11,6 +12,8 @@ type Props = {
     href: string;
     description?: string;
     canManage: boolean;
+    canMarkPatientVisible?: boolean;
+    visibility?: string;
     mimeType?: string;
     createdAt?: string;
 };
@@ -50,6 +53,8 @@ export function CaseAttachmentRow({
     href,
     description,
     canManage,
+    canMarkPatientVisible = false,
+    visibility,
     mimeType,
     createdAt,
 }: Props) {
@@ -88,6 +93,11 @@ export function CaseAttachmentRow({
                                     >
                                         {label}
                                     </a>
+                                    {visibility === "patient" ? (
+                                        <Badge variant="primary">
+                                            Visible par le patient
+                                        </Badge>
+                                    ) : null}
                                 </div>
 
                                     {normalizedDescription ? (
@@ -170,6 +180,56 @@ export function CaseAttachmentRow({
                                             >
                                                 Renommer
                                             </button>
+
+                                            {canMarkPatientVisible ? (
+                                                <button
+                                                    type="button"
+                                                    className="w-full rounded-xl px-3 py-2 text-left text-sm hover:bg-muted"
+                                                    onClick={() => {
+                                                        const next =
+                                                            visibility ===
+                                                            "patient"
+                                                                ? "shared"
+                                                                : "patient";
+
+                                                        startTransition(async () => {
+                                                            const res = await fetch(
+                                                                `/api/case-attachments/${encodeURIComponent(attachmentID)}`,
+                                                                {
+                                                                    method: "PATCH",
+                                                                    headers: {
+                                                                        "content-type":
+                                                                            "application/json",
+                                                                    },
+                                                                    body: JSON.stringify(
+                                                                        {
+                                                                            visibility:
+                                                                                next,
+                                                                        },
+                                                                    ),
+                                                                },
+                                                            );
+
+                                                            if (!res.ok) {
+                                                                const text = await res
+                                                                    .text()
+                                                                    .catch(() => "");
+                                                                throw new Error(
+                                                                    text ||
+                                                                        "Update failed",
+                                                                );
+                                                            }
+                                                            router.refresh();
+                                                            setMenuOpen(false);
+                                                        });
+                                                    }}
+                                                    disabled={pending}
+                                                >
+                                                    {visibility === "patient"
+                                                        ? "Masquer au patient"
+                                                        : "Rendre visible par le patient"}
+                                                </button>
+                                            ) : null}
 
                                             <button
                                                 type="button"

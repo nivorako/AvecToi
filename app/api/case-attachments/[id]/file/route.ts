@@ -27,6 +27,7 @@ type CaseAttachmentDoc = {
     mimeType?: string;
     careGroup?: unknown;
     case?: unknown;
+    visibility?: string;
 };
 
 async function getUserIDFromTokenWithOrigin(args: {
@@ -154,7 +155,8 @@ export async function GET(
     const canRead =
         role === "admin" ||
         role === "family" ||
-        (role === "professional" && caseType === "medical");
+        (role === "professional" && caseType === "medical") ||
+        (role === "patient" && doc.visibility === "patient");
 
     if (!canRead) {
         return new Response("Forbidden", { status: 403 });

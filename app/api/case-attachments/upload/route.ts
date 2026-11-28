@@ -119,6 +119,29 @@ export async function POST(req: Request) {
     const formData = await req.formData();
     const file = formData.get("file");
     const description = String(formData.get("description") ?? "");
+    const visibility = String(formData.get("visibility") ?? "");
+
+    if (
+        visibility &&
+        !["shared", "patient", "internal"].includes(visibility)
+    ) {
+        return new Response("Invalid visibility", { status: 400 });
+    }
+
+    if (
+        visibility &&
+        visibility !== "shared" &&
+        role !== "admin" &&
+        role !== "family"
+    ) {
+        return Response.json(
+            {
+                message:
+                    "Seuls admin/family peuvent marquer un document visible par le patient.",
+            },
+            { status: 403 },
+        );
+    }
 
     if (!(file instanceof File)) {
         return new Response("Missing file", { status: 400 });
@@ -136,6 +159,7 @@ export async function POST(req: Request) {
         data: {
             case: caseID,
             ...(description ? { description } : {}),
+            ...(visibility ? { visibility } : {}),
         },
         file: {
             data: buffer,

@@ -35,7 +35,11 @@ async function canManageAttachment(args: {
     attachmentID: string;
     origin: string;
 }): Promise<
-    | { ok: true; payload: Awaited<ReturnType<typeof getPayload>> }
+    | { 
+        ok: true; 
+        payload: Awaited<ReturnType<typeof getPayload>>; 
+        role?: string; 
+    }
     | { ok: false; status: number; message: string }
 > {
     // These endpoints are called from a Client Component (menu actions). We can't use Server
@@ -48,6 +52,7 @@ async function canManageAttachment(args: {
 
     const payload = await getPayload({ config });
 
+    // Get attachment
     const attachment = (await payload.findByID({
         collection: "case-attachments",
         id: args.attachmentID,
@@ -56,7 +61,7 @@ async function canManageAttachment(args: {
         disableTransaction: true,
     } as unknown as Parameters<
         Awaited<ReturnType<typeof getPayload>>["findByID"]
-    >[0])) as { careGroup?: unknown };
+    >[0])) as { careGroup?: unknown; case?: unknown };
 
     const careGroupID =
         typeof attachment?.careGroup === "string" ||
@@ -67,6 +72,35 @@ async function canManageAttachment(args: {
 
     if (!careGroupID) {
         return { ok: false, status: 400, message: "Invalid attachment" };
+    }
+
+    const caseID =
+        typeof attachment?.case === "string" ||
+        typeof attachment?.case === "number"
+            ? attachment.case
+            : (attachment?.case as { id?: string | number } | undefined)?.id;
+
+    if (!caseID) {
+        return { ok: false, status: 400, message: "Invalid attachment" };
+    }
+
+    // Get related case
+    const relatedCase = await payload.findByID({
+        collection: "cases",
+        id: caseID,
+        depth: 0,
+        overrideAccess: true,
+        disableTransaction: true,
+    } as unknown as Parameters<
+        Awaited<ReturnType<typeof getPayload>>["findByID"]
+    >[0]);
+
+    if (relatedCase.status !== "active") {
+        return {
+            ok: false,
+            status: 403,
+            message: "Un dossier archivé est en lecture seule.",
+        };
     }
 
     const membership = await payload.find({
@@ -88,13 +122,18 @@ async function canManageAttachment(args: {
 
     const role = (membership.docs[0] as { role?: string } | undefined)?.role;
 
-    if (role !== "admin" && role !== "family") {
+    const canManage =
+        role === "admin" ||
+        role === "family" ||
+        (role === "professional" && relatedCase.type === "medical");
+
+    if (!canManage) {
         return { ok: false, status: 403, message: "Forbidden" };
     }
 
     // Local API with `disableTransaction: true` helps avoid transaction errors seen on some
     // local Mongo setups during write operations.
-    return { ok: true, payload };
+    return { ok: true, payload, role  };
 }
 
 export async function PATCH(
@@ -117,18 +156,46 @@ export async function PATCH(
 
     const json = (await req.json().catch(() => null)) as {
         displayName?: unknown;
+        visibility?: unknown;
     } | null;
 
-    const displayName =
-        typeof json?.displayName === "string" ? json.displayName.trim() : "";
+    const data: { displayName?: string; visibility?: string } = {};
+
+    if (typeof json?.displayName === "string") {
+        data.displayName = json.displayName.trim();
+    };
+
+    if (json?.visibility !== undefined) {
+
+        if (
+            typeof json.visibility !== "string" ||
+            !["shared", "patient", "internal"].includes(json.visibility)
+        ) {
+            return new Response("Invalid visibility", { status: 400 });
+        };
+
+        if (auth.role !== "admin" && auth.role !== "family") {
+            return Response.json(
+                {
+                    message:
+                        "Seuls admin/family peuvent modifier la visibilité patient.",
+                },
+                { status: 403 },
+            );
+        }
+
+        data.visibility = json.visibility;
+    };
+
+    if (Object.keys(data).length === 0) {
+        return new Response("Nothing to update", { status: 400 });
+    };
 
     try {
         const updated = await auth.payload.update({
             collection: "case-attachments",
             id,
-            data: {
-                displayName,
-            },
+            data,
             overrideAccess: true,
             disableTransaction: true,
         } as unknown as Parameters<

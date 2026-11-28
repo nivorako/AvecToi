@@ -16,6 +16,7 @@ type CaseAttachment = {
     description?: string;
     url?: string;
     mimeType?: string;
+    visibility?: string;
     createdAt?: string;
 };
 
@@ -26,6 +27,7 @@ type TaskAttachment = {
     description?: string;
     url?: string;
     mimeType?: string;
+    visibility?: string;
     task?: string;
     createdAt?: string;
 };
@@ -81,6 +83,9 @@ export default async function DocumentsPage({
         membership?.role === "family" ||
         (membership?.role === "professional" && isMedical);
 
+    const canMarkPatientVisible =
+        membership?.role === "admin" || membership?.role === "family";
+
     //  pièces jointes du dossier
     const caseAttachments = await payloadREST<{ docs: CaseAttachment[]}>(
         `/api/case-attachments?where[case][equals]=${encodeURIComponent(caseId)}&limit=50&depth=0`
@@ -113,7 +118,10 @@ export default async function DocumentsPage({
                  extraAction={
                     canManage ? (
                         <AddCaseAttachmentPanel canAdd={canManage}>
-                            <CaseAttachmentsUploader caseID={caseId} />
+                            <CaseAttachmentsUploader
+                                caseID={caseId}
+                                canMarkPatientVisible={canMarkPatientVisible}
+                            />
                         </AddCaseAttachmentPanel>
                     ) : undefined
                 }
@@ -146,6 +154,8 @@ export default async function DocumentsPage({
                                     href={`/api/case-attachments/${encodeURIComponent(attachment.id)}/file`}
                                     description={attachment.description}
                                     canManage={canManage}
+                                    canMarkPatientVisible={canMarkPatientVisible}
+                                    visibility={attachment.visibility}
                                     mimeType={attachment.mimeType}
                                     createdAt={attachment.createdAt}
                                 />
@@ -172,6 +182,8 @@ export default async function DocumentsPage({
                                     href={`/api/task-attachments/${encodeURIComponent(attachment.id)}/file`}
                                     description={attachment.description}
                                     canManage={canManage}
+                                    canMarkPatientVisible={canMarkPatientVisible}
+                                    visibility={attachment.visibility}
                                     taskName={
                                         attachment.task
                                             ? taskById.get(attachment.task)?.title

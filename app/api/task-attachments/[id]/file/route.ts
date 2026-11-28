@@ -27,6 +27,7 @@ type TaskAttachmentDoc = {
     mimeType?: string;
     careGroup?: unknown;
     task?: unknown;
+    visibility?: string;
 };
 
 async function getUserIDFromTokenWithOrigin(args: {
@@ -179,7 +180,8 @@ export async function GET(
     const canRead =
         role === "admin" ||
         role === "family" ||
-        (role === "professional" && taskType === "medical");
+        (role === "professional" && taskType === "medical") ||
+        (role === "patient" && doc.visibility === "patient");
 
     if (!canRead) {
         return new Response("Forbidden", { status: 403 });
