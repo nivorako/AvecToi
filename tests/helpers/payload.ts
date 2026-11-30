@@ -216,6 +216,7 @@ export async function addMembership(
         },
         user: args.actingUser,
         overrideAccess: false,
+        context: { invitationAcceptance: true },
     });
 }
 

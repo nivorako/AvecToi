@@ -117,6 +117,7 @@ describe("Tasks Next route handlers", () => {
             collection: "memberships",
             data: { careGroup: careGroup.id, user: admin.id, role: "admin" },
             overrideAccess: true,
+            context: { invitationAcceptance: true },
         });
 
         const patient = (await payload.create({
@@ -207,6 +208,7 @@ describe("Tasks Next route handlers", () => {
                     role: "professional",
                 },
                 overrideAccess: true,
+                context: { invitationAcceptance: true },
             });
         }
 
@@ -375,6 +377,7 @@ describe("Tasks Next route handlers", () => {
                 role: "patient",
             },
             overrideAccess: true,
+            context: { invitationAcceptance: true },
         });
 
         jest.resetModules();
@@ -544,6 +547,7 @@ describe("Tasks Next route handlers", () => {
                 role: "professional",
             },
             overrideAccess: true,
+            context: { invitationAcceptance: true },
         });
 
         jest.resetModules();

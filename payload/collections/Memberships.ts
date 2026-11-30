@@ -25,6 +25,13 @@ export const Memberships: CollectionConfig = {
         create: async ({ req, data }) => {
             if (!req.user) return false;
 
+            const isInvitationAcceptance =
+                req.context?.invitationAcceptance === true;
+            const isCareGroupBootstrap =
+                req.context?.careGroupBootstrap === true;
+
+            if (!isInvitationAcceptance && !isCareGroupBootstrap) return false;
+
             const andConditions: Where[] = [
                 {
                     user: {
@@ -167,6 +174,29 @@ export const Memberships: CollectionConfig = {
                 },
             };
         },
+    },
+    hooks: {
+        // La création d'un Membership n'est possible que :
+        // - via le service d'acceptation d'invitation (invitationAcceptance)
+        // - via le bootstrap à la création d'un CareGroup (careGroupBootstrap)
+        // Ce hook s'exécute même lorsque l'access control est contourné
+        // (overrideAccess: true), contrairement à access.create.
+        beforeValidate: [
+            async ({ req, operation }) => {
+                if (operation !== "create") return;
+
+                const isInvitationAcceptance =
+                    req.context?.invitationAcceptance === true;
+                const isCareGroupBootstrap =
+                    req.context?.careGroupBootstrap === true;
+
+                if (!isInvitationAcceptance && !isCareGroupBootstrap) {
+                    throw new Error(
+                        "La création d'un Membership est réservée au flux d'invitation.",
+                    );
+                }
+            },
+        ],
     },
     fields: [
         {

@@ -312,6 +312,7 @@ export async function acceptInvitation(
             },
             req,
             overrideAccess: true,
+            context: { invitationAcceptance: true },
         });
     }
 

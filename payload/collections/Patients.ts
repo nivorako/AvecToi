@@ -317,34 +317,6 @@ export const Patients: CollectionConfig = {
                 const userChanged =
                     userWasProvided && newUserID !== previousUserID;
 
-                // ---------------------------------------------------------
-                // 5. Création d'un Patient
-                //
-                // Le flux officiel est :
-                //
-                // Admin crée Patient
-                //        ↓
-                // user = null
-                //        ↓
-                // invitation
-                //        ↓
-                // association User ↔ Patient
-                // ---------------------------------------------------------
-               
-                // if (!originalDoc) {
-                //     if (newUserID) {
-                //         throw new Error(
-                //             "Un Patient doit être créé sans compte utilisateur. " +
-                //             "L'association avec un User se fait lors du processus d'invitation.",
-                //         );
-                //     }
-
-                //     return {
-                //         ...data,
-                //         fullName,
-                //     };
-                // }
-
                 if (operation === "create") {
                     if (newUserID) {
                         throw new Error(

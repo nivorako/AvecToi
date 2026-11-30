@@ -135,6 +135,7 @@ describe("Case attachments Next route handlers", () => {
                 role: "admin",
             },
             overrideAccess: true,
+            context: { invitationAcceptance: true },
         });
 
         const patient = (await payload.create({

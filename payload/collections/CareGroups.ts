@@ -178,6 +178,7 @@ export const CareGroups: CollectionConfig = {
                         role: "admin",
                     },
                     req,
+                    context: { careGroupBootstrap: true },
                 });
 
                 await req.payload.create({
