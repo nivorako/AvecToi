@@ -138,7 +138,6 @@ export const Cases: CollectionConfig = {
                 const memberships = await req.payload.find({
                     collection: "memberships",
                     depth: 0,
-                    limit: 100,
                     pagination: false,
                     where: {
                         and: [
@@ -179,11 +178,12 @@ export const Cases: CollectionConfig = {
         create: async ({ req, data }) => {
             if (!req.user) return false;
 
-            // Determine allowed roles based on case type
+            // Determine allowed roles based on case type.
+            // High-sensitivity cases are restricted to admin/family.
             const allowedRoles =
-                data?.type === "medical"
+                data?.type === "medical" && data?.sensitivity !== "high"
                     ? ["admin", "family", "professional"]
-                    : ["admin", "family"]   
+                    : ["admin", "family"]
 
             let careGroupID = data?.careGroup;
 
@@ -214,6 +214,29 @@ export const Cases: CollectionConfig = {
                 });
 
                 careGroupID = relatedPatient?.careGroup;
+            }
+
+            // An archived CareGroup is read-only: no new cases.
+            if (careGroupID) {
+                const cgID =
+                    typeof careGroupID === "string" ||
+                    typeof careGroupID === "number"
+                        ? careGroupID
+                        : (
+                              careGroupID as {
+                                  id?: string | number;
+                              }
+                          ).id;
+
+                if (cgID) {
+                    const relatedCareGroup = await req.payload.findByID({
+                        collection: "caregroups",
+                        id: cgID,
+                        depth: 0,
+                    });
+
+                    if (relatedCareGroup.status !== "active") return false;
+                }
             }
 
             const andConditions: Where[] = [
@@ -256,7 +279,6 @@ export const Cases: CollectionConfig = {
             const myMemberships = await req.payload.find({
                 collection: "memberships",
                 depth: 0,
-                limit: 100,
                 pagination: false,
                 where: {
                     user: {
@@ -308,7 +330,7 @@ export const Cases: CollectionConfig = {
             }
 
             // professional:
-            // only medical Cases in their CareGroups.
+            // only medical, non-high-sensitivity Cases in their CareGroups.
             if (professionalCareGroupIDs.length > 0) {
                 or.push({
                     and: [
@@ -322,17 +344,32 @@ export const Cases: CollectionConfig = {
                                 equals: "medical",
                             },
                         },
+                        {
+                            sensitivity: {
+                                not_equals: "high",
+                            },
+                        },
                     ],
                 });
             }
 
             // patient:
-            // read-only access to Cases belonging to their CareGroups.
+            // read-only access to non-high-sensitivity Cases belonging
+            // to their CareGroups.
             if (patientCareGroupIDs.length > 0) {
                 or.push({
-                    careGroup: {
-                        in: patientCareGroupIDs,
-                    },
+                    and: [
+                        {
+                            careGroup: {
+                                in: patientCareGroupIDs,
+                            },
+                        },
+                        {
+                            sensitivity: {
+                                not_equals: "high",
+                            },
+                        },
+                    ],
                 });
             }
 
@@ -347,7 +384,6 @@ export const Cases: CollectionConfig = {
             const myMemberships = await req.payload.find({
                 collection: "memberships",
                 depth: 0,
-                limit: 100,
                 pagination: false,
                 where: {
                     user: {
@@ -384,7 +420,6 @@ export const Cases: CollectionConfig = {
             const myMemberships = await req.payload.find({
                 collection: "memberships",
                 depth: 0,
-                limit: 100,
                 pagination: false,
                 where: {
                     and: [

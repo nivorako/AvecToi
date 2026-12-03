@@ -133,7 +133,8 @@ export async function GET(
         return new Response("Not found", { status: 404 });
     }
 
-    let relatedCase: { type?: unknown } | null = null;
+    let relatedCase: { type?: unknown; sensitivity?: unknown } | null =
+        null;
 
     try {
         relatedCase = (await payload.findByID({
@@ -144,19 +145,24 @@ export async function GET(
             disableTransaction: true,
         } as unknown as Parameters<
             Awaited<ReturnType<typeof getPayload>>["findByID"]
-        >[0])) as { type?: unknown };
+        >[0])) as { type?: unknown; sensitivity?: unknown };
     } catch {
         return new Response("Not found", { status: 404 });
     }
 
     const role = (membership.docs[0] as { role?: string } | undefined)?.role;
     const caseType = relatedCase?.type;
+    const caseSensitivity = relatedCase?.sensitivity;
 
     const canRead =
         role === "admin" ||
         role === "family" ||
-        (role === "professional" && caseType === "medical") ||
-        (role === "patient" && doc.visibility === "patient");
+        (role === "professional" &&
+            caseType === "medical" &&
+            caseSensitivity !== "high") ||
+        (role === "patient" &&
+            doc.visibility === "patient" &&
+            caseSensitivity !== "high");
 
     if (!canRead) {
         return new Response("Forbidden", { status: 403 });

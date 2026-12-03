@@ -138,7 +138,6 @@ export async function cleanCollections(
         const result = await payload.find({
             collection,
             depth: 0,
-            limit: 100,
             pagination: false,
             overrideAccess: true,
         });

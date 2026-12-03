@@ -72,7 +72,6 @@ export const Memberships: CollectionConfig = {
             const myMemberships = await req.payload.find({
                 collection: "memberships",
                 depth: 0,
-                limit: 100,
                 pagination: false,
                 where: {
                     user: {
@@ -107,7 +106,6 @@ export const Memberships: CollectionConfig = {
             const adminMemberships = await req.payload.find({
                 collection: "memberships",
                 depth: 0,
-                limit: 100,
                 pagination: false,
                 where: {
                     and: [
@@ -144,7 +142,6 @@ export const Memberships: CollectionConfig = {
             const adminMemberships = await req.payload.find({
                 collection: "memberships",
                 depth: 0,
-                limit: 100,
                 pagination: false,
                 where: {
                     and: [

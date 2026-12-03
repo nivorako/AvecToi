@@ -66,7 +66,6 @@ describe("Payload — Messages", () => {
         const read = await payload.find({
             collection: "messages",
             depth: 0,
-            limit: 100,
             pagination: false,
             user: patientUser,
             overrideAccess: false,

@@ -17,14 +17,7 @@ export async function canAccessCase({
 }: CanAccessCaseArgs): Promise<boolean> {
     if (!req.user) return false;
 
-    const userRole = req.user.role as Role;
-
-    // 1. Vérification de la permission du rôle
-    if (!hasPermission(userRole, permission)) {
-        return false;
-    }
-
-    // 2. Récupération du dossier
+    // 1. Récupération du dossier
     const caseDoc = await req.payload.findByID({
         collection: "cases",
         id: caseId,
@@ -41,7 +34,7 @@ export async function canAccessCase({
             ? caseDoc.careGroup
             : caseDoc.careGroup.id;
 
-    // 3. Vérification de l'appartenance au CareGroup
+    // 2. Vérification de l'appartenance au CareGroup
     const membership = await req.payload.find({
         collection: "memberships",
         depth: 0,
@@ -69,15 +62,24 @@ export async function canAccessCase({
 
     const role = membership.docs[0].role as Role;
 
-    // 4. Règles métier liées au type de dossier
-    if (role === "professional" && caseDoc.type !== "medical") {
+    // 3. Vérification de la permission du rôle
+    if (!hasPermission(role, permission)) {
         return false;
     }
 
-    // 5. Patient : lecture uniquement
+    // 4. Règles métier liées au type et à la sensibilité du dossier
+    if (
+        role === "professional" &&
+        (caseDoc.type !== "medical" || caseDoc.sensitivity === "high")
+    ) {
+        return false;
+    }
+
+    // 5. Patient : lecture uniquement, hors dossiers hautement sensibles
     if (
         role === "patient" &&
-        !["cases.read"].includes(permission)
+        (!["cases.read"].includes(permission) ||
+            caseDoc.sensitivity === "high")
     ) {
         return false;
     }

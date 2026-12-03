@@ -81,7 +81,6 @@ describe("Payload — Cases & Case Attachments", () => {
         const res = await payload.find({
             collection: "cases",
             depth: 0,
-            limit: 100,
             pagination: false,
             user: patientUser,
             overrideAccess: false,
@@ -366,7 +365,6 @@ describe("Payload — Cases & Case Attachments", () => {
         const res = await payload.find({
             collection: "cases",
             depth: 0,
-            limit: 100,
             pagination: false,
             user: professional,
             overrideAccess: false,
@@ -604,7 +602,6 @@ describe("Payload — Cases & Case Attachments", () => {
         const hiddenAttachments = await payload.find({
             collection: "case-attachments",
             depth: 0,
-            limit: 100,
             pagination: false,
             user: professional,
             overrideAccess: false,
@@ -713,7 +710,6 @@ describe("Payload — Cases & Case Attachments", () => {
             collection: "case-attachments",
             where: { case: { equals: caseDoc.id } },
             depth: 0,
-            limit: 10,
             pagination: false,
             user: admin,
             overrideAccess: false,

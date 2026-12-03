@@ -66,7 +66,7 @@ export async function POST(req: Request) {
         disableTransaction: true,
     } as unknown as Parameters<
         Awaited<ReturnType<typeof getPayload>>["findByID"]
-    >[0])) as { careGroup?: unknown; type?: unknown };
+    >[0])) as { careGroup?: unknown; type?: unknown; sensitivity?: unknown };
 
     const careGroupID =
         typeof relatedCase?.careGroup === "string" ||
@@ -98,11 +98,14 @@ export async function POST(req: Request) {
 
     const role = (membership.docs[0] as { role?: string } | undefined)?.role;
     const caseType = relatedCase?.type;
+    const caseSensitivity = relatedCase?.sensitivity;
 
     const canCreate =
         role === "admin" ||
         role === "family" ||
-        (role === "professional" && caseType === "medical");
+        (role === "professional" &&
+            caseType === "medical" &&
+            caseSensitivity !== "high");
 
     // We bypass Payload access control for the write, but we enforce the same rules here.
     // This keeps the API stable while avoiding transaction issues.

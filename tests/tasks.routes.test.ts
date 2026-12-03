@@ -78,7 +78,6 @@ describe("Tasks Next route handlers", () => {
             const result = (await payload.find({
                 collection,
                 depth: 0,
-                limit: 100,
                 pagination: false,
                 overrideAccess: true,
             })) as { docs: Array<{ id: string }> };
@@ -461,7 +460,6 @@ describe("Tasks Next route handlers", () => {
         const visible = (await payload.find({
             collection: "task-attachments",
             depth: 0,
-            limit: 100,
             pagination: false,
             user: seeded.professional,
             overrideAccess: false,

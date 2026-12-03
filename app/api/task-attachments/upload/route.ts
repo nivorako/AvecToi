@@ -151,6 +151,20 @@ export async function POST(req: Request) {
             { status: 403 },
         );
     }
+
+    // High-sensitivity cases are reserved to admin/family.
+    if (
+        role === "professional" &&
+        relatedCase.sensitivity === "high"
+    ) {
+        return Response.json(
+            {
+                message:
+                    "Un professionnel ne peut pas ajouter de document à un dossier hautement sensible.",
+            },
+            { status: 403 },
+        );
+    }
     
     const canCreate =
         role === "admin" ||

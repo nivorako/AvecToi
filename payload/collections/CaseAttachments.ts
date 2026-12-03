@@ -86,7 +86,10 @@ export const CaseAttachments: CollectionConfig = {
             }
 
             if (role === "professional") {
-                if (relatedCase.type === "medical") {
+                if (
+                    relatedCase.type === "medical" &&
+                    relatedCase.sensitivity !== "high"
+                ) {
                     return true;
                 }
             }
@@ -100,7 +103,6 @@ export const CaseAttachments: CollectionConfig = {
             const memberships = await req.payload.find({
                 collection: "memberships",
                 depth: 0,
-                limit: 100,
                 pagination: false,
                 where: {
                     user: {
@@ -171,7 +173,6 @@ export const CaseAttachments: CollectionConfig = {
                 const medicalCases = await req.payload.find({
                     collection: "cases",
                     depth: 0,
-                    limit: 100,
                     pagination: false,
                     overrideAccess: true,
                     where: {
@@ -184,6 +185,11 @@ export const CaseAttachments: CollectionConfig = {
                             {
                                 type: {
                                     equals: "medical",
+                                },
+                            },
+                            {
+                                sensitivity: {
+                                    not_equals: "high",
                                 },
                             },
                         ],
@@ -219,22 +225,56 @@ export const CaseAttachments: CollectionConfig = {
              *
              * "shared" is intentionally NOT included here:
              * visibility has an explicit meaning.
+             *
+             * Attachments of high-sensitivity cases stay
+             * admin/family only.
              */
             if (patientCareGroupIDs.length > 0) {
-                or.push({
-                    and: [
-                        {
-                            careGroup: {
-                                in: patientCareGroupIDs,
+                const nonSensitiveCases = await req.payload.find({
+                    collection: "cases",
+                    depth: 0,
+                    pagination: false,
+                    overrideAccess: true,
+                    where: {
+                        and: [
+                            {
+                                careGroup: {
+                                    in: patientCareGroupIDs,
+                                },
                             },
-                        },
-                        {
-                            visibility: {
-                                equals: "patient",
+                            {
+                                sensitivity: {
+                                    not_equals: "high",
+                                },
                             },
-                        },
-                    ],
+                        ],
+                    },
                 });
+                const nonSensitiveCaseIDs = nonSensitiveCases.docs.map(
+                    (caseDoc) => caseDoc.id,
+                );
+
+                if (nonSensitiveCaseIDs.length > 0) {
+                    or.push({
+                        and: [
+                            {
+                                careGroup: {
+                                    in: patientCareGroupIDs,
+                                },
+                            },
+                            {
+                                case: {
+                                    in: nonSensitiveCaseIDs,
+                                },
+                            },
+                            {
+                                visibility: {
+                                    equals: "patient",
+                                },
+                            },
+                        ],
+                    });
+                }
             }
 
             if (or.length === 0) {
@@ -256,7 +296,6 @@ export const CaseAttachments: CollectionConfig = {
             const memberships = await req.payload.find({
                 collection: "memberships",
                 depth: 0,
-                limit: 100,
                 pagination: false,
                 where: {
                     user: {
@@ -308,7 +347,6 @@ export const CaseAttachments: CollectionConfig = {
                 const medicalCases = await req.payload.find({
                     collection: "cases",
                     depth: 0,
-                    limit: 100,
                     pagination: false,
                     overrideAccess: true,
                     where: {
@@ -321,6 +359,11 @@ export const CaseAttachments: CollectionConfig = {
                             {
                                 type: {
                                     equals: "medical",
+                                },
+                            },
+                            {
+                                sensitivity: {
+                                    not_equals: "high",
                                 },
                             },
                         ],
@@ -361,7 +404,6 @@ export const CaseAttachments: CollectionConfig = {
             const memberships = await req.payload.find({
                 collection: "memberships",
                 depth: 0,
-                limit: 100,
                 pagination: false,
                 where: {
                     user: {

@@ -102,7 +102,6 @@ describe("Payload — Memberships & Invitations", () => {
         const invitedRead = await payload.find({
             collection: "invitations",
             depth: 0,
-            limit: 10,
             pagination: false,
             user: invited,
             overrideAccess: false,
@@ -114,7 +113,6 @@ describe("Payload — Memberships & Invitations", () => {
         const otherRead = await payload.find({
             collection: "invitations",
             depth: 0,
-            limit: 10,
             pagination: false,
             user: other,
             overrideAccess: false,
@@ -277,7 +275,6 @@ describe("Payload — Memberships & Invitations", () => {
         const readBack = await payload.find({
             collection: "invitations",
             depth: 0,
-            limit: 10,
             pagination: false,
             user: admin,
             overrideAccess: false,

@@ -1,0 +1,270 @@
+diff --git a/access/canAccessPatient.ts b/access/canAccessPatient.ts
+index 20326b8..4617288 100644
+--- a/access/canAccessPatient.ts
++++ b/access/canAccessPatient.ts@@ -51,7 +51,6 @@ export async function canAccessPatient({
+     const memberships = await req.payload.find({
+         collection: "memberships",
+         depth: 0,
+-        limit: 1,
+         pagination: false,
+         where: {
+             and: [
+diff --git a/app/api/auth/register/route.ts b/app/api/auth/register/route.ts
+index 3bfb008..27ddbee 100644
+--- a/app/api/auth/register/route.ts
++++ b/app/api/auth/register/route.ts@@ -55,7 +55,6 @@ export async function POST(req: Request) {
+     const existing = await payload.find({
+         collection: "users",
+         depth: 0,
+-        limit: 1,
+         pagination: false,
+         where: {
+             email: {
+diff --git a/app/api/case-attachments/[id]/file/route.ts b/app/api/case-attachments/[id]/file/route.ts
+index 8551c05..4a86ce2 100644
+--- a/app/api/case-attachments/[id]/file/route.ts
++++ b/app/api/case-attachments/[id]/file/route.ts@@ -109,7 +109,6 @@ export async function GET(
+     const membership = await payload.find({
+         collection: "memberships",
+         depth: 0,
+-        limit: 1,
+         pagination: false,
+         where: {
+             and: [diff --git a/app/api/case-attachments/[id]/route.ts b/app/api/case-attachments/[id]/route.ts
+index 210db31..91e4ad9 100644
+--- a/app/api/case-attachments/[id]/route.ts
++++ b/app/api/case-attachments/[id]/route.ts@@ -106,7 +106,6 @@ async function canManageAttachment(args: {
+     const membership = await payload.find({
+         collection: "memberships",
+         depth: 0,
+-        limit: 1,
+         pagination: false,
+         where: {
+             and: [diff --git a/app/api/case-attachments/upload/route.ts b/app/api/case-attachments/upload/route.ts
+index a7ed609..6f0dc05 100644
+--- a/app/api/case-attachments/upload/route.ts
++++ b/app/api/case-attachments/upload/route.ts@@ -82,7 +82,6 @@ export async function POST(req: Request) {
+     const membership = await payload.find({
+         collection: "memberships",
+         depth: 0,
+-        limit: 1,
+         pagination: false,
+         where: {
+             and: [diff --git a/app/api/task-attachments/[id]/file/route.ts b/app/api/task-attachments/[id]/file/route.ts
+index 2ba93d4..6d4ebe9 100644
+--- a/app/api/task-attachments/[id]/file/route.ts
++++ b/app/api/task-attachments/[id]/file/route.ts@@ -109,7 +109,6 @@ export async function GET(
+     const membership = await payload.find({
+         collection: "memberships",
+         depth: 0,
+-        limit: 1,
+         pagination: false,
+         where: {
+             and: [diff --git a/app/api/task-attachments/[id]/route.ts b/app/api/task-attachments/[id]/route.ts
+index e044bc5..6325dc0 100644
+--- a/app/api/task-attachments/[id]/route.ts
++++ b/app/api/task-attachments/[id]/route.ts@@ -126,7 +126,6 @@ async function canManageAttachment(args: {
+     const membership = await payload.find({
+         collection: "memberships",
+         depth: 0,
+-        limit: 1,
+         pagination: false,
+         where: {
+             and: [diff --git a/app/api/task-attachments/upload/route.ts b/app/api/task-attachments/upload/route.ts
+index d95de2d..8d98822 100644
+--- a/app/api/task-attachments/upload/route.ts
++++ b/app/api/task-attachments/upload/route.ts@@ -116,7 +116,6 @@ export async function POST(req: Request) {
+     const membership = await payload.find({
+         collection: "memberships",
+         depth: 0,
+-        limit: 1,
+         pagination: false,
+         where: {
+             and: [diff --git a/app/api/tasks/[id]/route.ts b/app/api/tasks/[id]/route.ts
+index 7e1f52a..6b33b58 100644
+--- a/app/api/tasks/[id]/route.ts
++++ b/app/api/tasks/[id]/route.ts@@ -113,7 +114,6 @@ async function authorizeTask(args: {
+     const membership = await payload.find({
+         collection: "memberships",
+         depth: 0,
+-        limit: 1,
+         pagination: false,
+         where: {
+             and: [diff --git a/payload/collections/CareGroups.ts b/payload/collections/CareGroups.ts
+index d1b7f29..bcebdbf 100644
+--- a/payload/collections/CareGroups.ts
++++ b/payload/collections/CareGroups.ts@@ -150,7 +155,6 @@ export const CareGroups: CollectionConfig = {
+                 const existing = await req.payload.find({
+                     collection: "memberships",
+                     depth: 0,
+-                    limit: 1,
+                     pagination: false,
+                     where: {
+                         and: [
+diff --git a/payload/collections/CaseAttachments.ts b/payload/collections/CaseAttachments.ts
+index edc5238..314e05a 100644
+--- a/payload/collections/CaseAttachments.ts
++++ b/payload/collections/CaseAttachments.ts@@ -50,7 +50,6 @@ export const CaseAttachments: CollectionConfig = {
+             const membership = await req.payload.find({
+                 collection: "memberships",
+                 depth: 0,
+-                limit: 1,
+                 pagination: false,
+                 where: {
+                     and: [diff --git a/payload/collections/Cases.ts b/payload/collections/Cases.ts
+index 3502d93..a6fdcab 100644
+--- a/payload/collections/Cases.ts
++++ b/payload/collections/Cases.ts@@ -240,7 +263,6 @@ export const Cases: CollectionConfig = {
+             const authorizedMembership = await req.payload.find({
+                 collection: "memberships",
+                 depth: 0,
+-                limit: 1,
+                 pagination: false,
+                 where: {
+                     and: andConditions,diff --git a/payload/collections/Invitations.ts b/payload/collections/Invitations.ts
+index 80e22fc..5d32087 100644
+--- a/payload/collections/Invitations.ts
++++ b/payload/collections/Invitations.ts@@ -28,7 +28,6 @@ export const Invitations: CollectionConfig = {
+                     const inviterMemberships = await req.payload.find({
+                         collection: "memberships",
+                         depth: 0,
+-                        limit: 1,
+                         pagination: false,
+                         where: {
+                             and: [@@ -309,7 +306,6 @@ export const Invitations: CollectionConfig = {
+                                 await req.payload.find({
+                                     collection: "invitations",
+                                     depth: 0,
+-                                    limit: 1,
+                                     pagination: false,
+                                     where: {
+                                         and: [
+diff --git a/payload/collections/Memberships.ts b/payload/collections/Memberships.ts
+index 087c796..1ee2a08 100644
+--- a/payload/collections/Memberships.ts
++++ b/payload/collections/Memberships.ts@@ -56,7 +56,6 @@ export const Memberships: CollectionConfig = {
+             const adminMemberships = await req.payload.find({
+                 collection: "memberships",
+                 depth: 0,
+-                limit: 1,
+                 pagination: false,
+                 where: {
+                     and: andConditions,diff --git a/payload/collections/Messages.ts b/payload/collections/Messages.ts
+index 1252cf3..b24a328 100644
+--- a/payload/collections/Messages.ts
++++ b/payload/collections/Messages.ts@@ -80,7 +79,6 @@ export const Messages: CollectionConfig = {
+             const memberships = await req.payload.find({
+                 collection: "memberships",
+                 depth: 0,
+-                limit: 1,
+                 pagination: false,
+                 where: {
+                     and: [
+diff --git a/payload/collections/Patients.ts b/payload/collections/Patients.ts
+index cbc44a7..ff7dca7 100644
+--- a/payload/collections/Patients.ts
++++ b/payload/collections/Patients.ts@@ -46,7 +46,6 @@ export const Patients: CollectionConfig = {
+             const adminMemberships = await req.payload.find({
+                 collection: "memberships",
+                 depth: 0,
+-                limit: 1,
+                 pagination: false,
+                 where: {
+                     and: andConditions,@@ -380,7 +378,6 @@ export const Patients: CollectionConfig = {
+                             await req.payload.find({
+                                 collection: "memberships",
+                                 depth: 0,
+-                                limit: 1,
+                                 pagination: false,
+                                 where: {
+                                     and: [@@ -418,7 +415,6 @@ export const Patients: CollectionConfig = {
+                                 await req.payload.find({
+                                     collection: "patients",
+                                     depth: 0,
+-                                    limit: 1,
+                                     pagination: false,
+                                     where: {
+                                         and: [
+diff --git a/payload/collections/TaskAttachments.ts b/payload/collections/TaskAttachments.ts
+index 3ec5957..789a26e 100644
+--- a/payload/collections/TaskAttachments.ts
++++ b/payload/collections/TaskAttachments.ts@@ -171,7 +174,6 @@ export const TaskAttachments: CollectionConfig = {
+                     const membership = await req.payload.find({
+                         collection: "memberships",
+                         depth: 0,
+-                        limit: 1,
+                         pagination: false,
+                         where: {
+                             and: [diff --git a/payload/collections/Tasks.ts b/payload/collections/Tasks.ts
+index 69d9078..2a55b36 100644
+--- a/payload/collections/Tasks.ts
++++ b/payload/collections/Tasks.ts@@ -44,7 +44,6 @@ export const Tasks: CollectionConfig = {
+             const membership = await req.payload.find({
+                 collection: "memberships",
+                 depth: 0,
+-                limit: 1,
+                 pagination: false,
+                 where: {
+                     and: [@@ -147,7 +149,6 @@ export const Tasks: CollectionConfig = {
+             const linkedPatients = await req.payload.find({
+                 collection: "patients",
+                 depth: 0,
+-                limit: 1,
+                 pagination: false,
+                 overrideAccess: true,
+                 where: {diff --git a/payload/collections/Users.ts b/payload/collections/Users.ts
+index 59972bf..e6dc717 100644
+--- a/payload/collections/Users.ts
++++ b/payload/collections/Users.ts@@ -27,7 +27,6 @@ export const Users: CollectionConfig = {
+                 const adminMemberships = await req.payload.find({
+                     collection: "memberships",
+                     depth: 0,
+-                    limit: 1,
+                     pagination: false,
+                     where: {
+                         and: [@@ -49,7 +48,6 @@ export const Users: CollectionConfig = {
+                 const found = await req.payload.find({
+                     collection: "users",
+                     depth: 0,
+-                    limit: 1,
+                     pagination: false,
+                     where: { email: { equals: email } },
+                 });@@ -66,7 +64,6 @@ export const Users: CollectionConfig = {
+             const adminMemberships = await req.payload.find({
+                 collection: "memberships",
+                 depth: 0,
+-                limit: 1,
+                 pagination: false,
+                 where: {
+                     and: [diff --git a/payload/services/invitations/acceptInvitation.ts b/payload/services/invitations/acceptInvitation.ts
+index b4ba1d5..f84bd4b 100644
+--- a/payload/services/invitations/acceptInvitation.ts
++++ b/payload/services/invitations/acceptInvitation.ts@@ -74,7 +74,6 @@ export async function acceptInvitation(
+     const invitationResult = await req.payload.find({
+         collection: "invitations",
+         depth: 0,
+-        limit: 1,
+         pagination: false,
+         where: {
+             token: {@@ -193,7 +192,6 @@ export async function acceptInvitation(
+     const existingUsers = await req.payload.find({
+         collection: "users",
+         depth: 0,
+-        limit: 1,
+         pagination: false,
+         where: {
+             email: {@@ -248,7 +246,6 @@ export async function acceptInvitation(
+             await req.payload.find({
+                 collection: "patients",
+                 depth: 0,
+-                limit: 1,
+                 pagination: false,
+                 where: {
+                     user: {@@ -274,7 +271,6 @@ export async function acceptInvitation(
+         await req.payload.find({
+             collection: "memberships",
+             depth: 0,
+-            limit: 1,
+             pagination: false,
+             where: {
+                 and: [

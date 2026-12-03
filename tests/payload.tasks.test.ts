@@ -80,7 +80,6 @@ describe("Payload — Tasks", () => {
         const read = await payload.find({
             collection: "tasks",
             depth: 0,
-            limit: 100,
             pagination: false,
             user: patientUser,
             overrideAccess: false,
@@ -199,7 +198,6 @@ describe("Payload — Tasks", () => {
         const res = await payload.find({
             collection: "tasks",
             depth: 0,
-            limit: 100,
             pagination: false,
             user: professional,
             overrideAccess: false,
@@ -289,7 +287,6 @@ describe("Payload — Tasks", () => {
         const res = await payload.find({
             collection: "tasks",
             depth: 0,
-            limit: 100,
             pagination: false,
             user: professional,
             overrideAccess: false,
@@ -444,7 +441,6 @@ describe("Payload — Tasks", () => {
         const visible = await payload.find({
             collection: "task-attachments",
             depth: 0,
-            limit: 100,
             pagination: false,
             user: professional,
             overrideAccess: false,

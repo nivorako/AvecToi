@@ -25,6 +25,7 @@ type CaseDoc = {
     id: string;
     status?: string;
     type?: string;
+    sensitivity?: string;
     careGroup?: unknown;
 };
 
@@ -150,7 +151,9 @@ export async function PATCH(
     const canUpdate =
         auth.role === "admin" ||
         auth.role === "family" ||
-        (auth.role === "professional" && auth.relatedCase.type === "medical");
+        (auth.role === "professional" &&
+            auth.relatedCase.type === "medical" &&
+            auth.relatedCase.sensitivity !== "high");
 
     if (!canUpdate) return new Response("Forbidden", { status: 403 });
 
@@ -208,15 +211,8 @@ export async function PATCH(
         return Response.json(updated);
     } catch (err) {
         console.error("tasks.patch.error", { id, err });
-        const errorMessage = err instanceof Error ? err.message : String(err);
-        const errorName = err instanceof Error ? err.name : "UnknownError";
         return Response.json(
-            {
-                error: "Failed to update task",
-                id,
-                errorName,
-                errorMessage,
-            },
+            { error: "Failed to update task" },
             { status: 500 },
         );
     }
@@ -255,15 +251,8 @@ export async function DELETE(
         return Response.json(deleted);
     } catch (err) {
         console.error("tasks.delete.error", { id, err });
-        const errorMessage = err instanceof Error ? err.message : String(err);
-        const errorName = err instanceof Error ? err.name : "UnknownError";
         return Response.json(
-            {
-                error: "Failed to delete task",
-                id,
-                errorName,
-                errorMessage,
-            },
+            { error: "Failed to delete task" },
             { status: 500 },
         );
     }

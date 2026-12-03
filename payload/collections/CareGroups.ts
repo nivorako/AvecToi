@@ -1,4 +1,4 @@
-import type { CollectionConfig } from "payload";
+import { APIError, type CollectionConfig } from "payload";
 
 // ---------------------------------------------------------------------
 // CareGroups (multi-tenant boundary)
@@ -21,7 +21,6 @@ export const CareGroups: CollectionConfig = {
             const memberships = await req.payload.find({
                 collection: "memberships",
                 depth: 0,
-                limit: 100,
                 pagination: false,
                 where: {
                     user: {
@@ -57,7 +56,6 @@ export const CareGroups: CollectionConfig = {
             const memberships = await req.payload.find({
                 collection: "memberships",
                 depth: 0,
-                limit: 100,
                 pagination: false,
                 where: {
                     and: [
@@ -87,43 +85,10 @@ export const CareGroups: CollectionConfig = {
                 },
             };
         },
-        delete: async ({ req }) => {
-            if (!req.user) return false;
-
-            // Only admins can delete CareGroups.
-            const memberships = await req.payload.find({
-                collection: "memberships",
-                depth: 0,
-                limit: 100,
-                pagination: false,
-                where: {
-                    and: [
-                        {
-                            user: {
-                                equals: req.user.id,
-                            },
-                        },
-                        {
-                            role: {
-                                equals: "admin",
-                            },
-                        },
-                    ],
-                },
-            });
-
-            const careGroupIDs = memberships.docs
-                .map((m) => m.careGroup)
-                .filter(Boolean);
-
-            if (!careGroupIDs.length) return false;
-
-            return {
-                id: {
-                    in: careGroupIDs,
-                },
-            };
-        },
+        // Physical deletion is disabled: deleting a CareGroup would orphan its
+        // memberships, patients, cases and tasks. Archive it instead by setting
+        // `status` to "archived".
+        delete: () => false,
     },
     fields: [
         {
@@ -137,8 +102,47 @@ export const CareGroups: CollectionConfig = {
             type: "textarea",
             required: false,
         },
+        {
+            name: "status",
+            type: "select",
+            required: true,
+            defaultValue: "active",
+            options: [
+                {
+                    label: "Actif",
+                    value: "active",
+                },
+                {
+                    label: "Archivé",
+                    value: "archived",
+                },
+            ],
+            admin: {
+                position: "sidebar",
+                description:
+                    "Un CareGroup archivé est en lecture seule et ne peut plus être supprimé.",
+            },
+        },
     ],
     hooks: {
+        beforeValidate: [
+            ({ data, originalDoc, operation }) => {
+                // An archived CareGroup is read-only: only reactivating it
+                // (`status` back to "active") is allowed.
+                if (
+                    operation === "update" &&
+                    originalDoc?.status === "archived" &&
+                    data?.status !== "active"
+                ) {
+                    throw new APIError(
+                        "Un CareGroup archivé est en lecture seule.",
+                        403,
+                    );
+                }
+
+                return data;
+            },
+        ],
         afterChange: [
             async ({ req, doc, operation }) => {
                 if (operation !== "create") return;

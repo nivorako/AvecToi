@@ -80,7 +80,6 @@ export const Patients: CollectionConfig = {
             const memberships = await req.payload.find({
                 collection: "memberships",
                 depth: 0,
-                limit: 100,
                 pagination: false,
                 where: {
                     user: {

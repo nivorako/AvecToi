@@ -92,7 +92,6 @@ describe("Case attachments Next route handlers", () => {
             const result = (await payload.find({
                 collection,
                 depth: 0,
-                limit: 100,
                 pagination: false,
                 overrideAccess: true,
             })) as { docs: Array<{ id: string }> };

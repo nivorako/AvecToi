@@ -80,9 +80,13 @@ export const Tasks: CollectionConfig = {
             /*
              * Professional creation remains subject to
              * the access-control layer and the related Case.
+             * High-sensitivity cases are reserved to admin/family.
              */
             if (role === "professional") {
-                if (relatedCase.type === "medical") {
+                if (
+                    relatedCase.type === "medical" &&
+                    relatedCase.sensitivity !== "high"
+                ) {
                     return true;
                 }
             }
@@ -96,7 +100,6 @@ export const Tasks: CollectionConfig = {
             const myMemberships = await req.payload.find({
                 collection: "memberships",
                 depth: 0,
-                limit: 100,
                 pagination: false,
                 where: {
                     user: {
@@ -195,7 +198,6 @@ export const Tasks: CollectionConfig = {
                 const medicalCases = await req.payload.find({
                     collection: "cases",
                     depth: 0,
-                    limit: 100,
                     pagination: false,
                     overrideAccess: true,
                     where: {
@@ -208,6 +210,11 @@ export const Tasks: CollectionConfig = {
                             {
                                 type: {
                                     equals: "medical",
+                                },
+                            },
+                            {
+                                sensitivity: {
+                                    not_equals: "high",
                                 },
                             },
                         ],
@@ -240,31 +247,63 @@ export const Tasks: CollectionConfig = {
              *
              * A patient can consult tasks concerning them
              * or tasks explicitly assigned to them.
+             * Tasks of high-sensitivity cases stay admin/family only.
              */
             if (patientCareGroupIDs.length > 0) {
-                or.push({
-                    and: [
-                        {
-                            careGroup: {
-                                in: patientCareGroupIDs,
+                const nonSensitiveCases = await req.payload.find({
+                    collection: "cases",
+                    depth: 0,
+                    pagination: false,
+                    overrideAccess: true,
+                    where: {
+                        and: [
+                            {
+                                careGroup: {
+                                    in: patientCareGroupIDs,
+                                },
                             },
-                        },
-                        {
-                            or: [
-                                {
-                                    patient: {
-                                        in: linkedPatientIDs,
-                                    },
+                            {
+                                sensitivity: {
+                                    not_equals: "high",
                                 },
-                                {
-                                    assignedTo: {
-                                        equals: req.user.id,
-                                    },
-                                },
-                            ],
-                        },
-                    ],
+                            },
+                        ],
+                    },
                 });
+                const nonSensitiveCaseIDs = nonSensitiveCases.docs.map(
+                    (caseDoc) => caseDoc.id,
+                );
+
+                if (nonSensitiveCaseIDs.length > 0) {
+                    or.push({
+                        and: [
+                            {
+                                careGroup: {
+                                    in: patientCareGroupIDs,
+                                },
+                            },
+                            {
+                                case: {
+                                    in: nonSensitiveCaseIDs,
+                                },
+                            },
+                            {
+                                or: [
+                                    {
+                                        patient: {
+                                            in: linkedPatientIDs,
+                                        },
+                                    },
+                                    {
+                                        assignedTo: {
+                                            equals: req.user.id,
+                                        },
+                                    },
+                                ],
+                            },
+                        ],
+                    });
+                }
             }
 
             if (or.length === 0) {
@@ -286,7 +325,6 @@ export const Tasks: CollectionConfig = {
             const myMemberships = await req.payload.find({
                 collection: "memberships",
                 depth: 0,
-                limit: 100,
                 pagination: false,
                 where: {
                     user: {
@@ -328,7 +366,6 @@ export const Tasks: CollectionConfig = {
                 const activeCases = await req.payload.find({
                     collection: "cases",
                     depth: 0,
-                    limit: 100,
                     pagination: false,
                     overrideAccess: true,
                     where: {
@@ -379,7 +416,6 @@ export const Tasks: CollectionConfig = {
                 const medicalCases = await req.payload.find({
                     collection: "cases",
                     depth: 0,
-                    limit: 100,
                     pagination: false,
                     overrideAccess: true,
                     where: {
@@ -392,6 +428,11 @@ export const Tasks: CollectionConfig = {
                             {
                                 type: {
                                     equals: "medical",
+                                },
+                            },
+                            {
+                                sensitivity: {
+                                    not_equals: "high",
                                 },
                             },
                             {
@@ -447,7 +488,6 @@ export const Tasks: CollectionConfig = {
             const myMemberships = await req.payload.find({
                 collection: "memberships",
                 depth: 0,
-                limit: 100,
                 pagination: false,
                 where: {
                     and: [
@@ -479,7 +519,6 @@ export const Tasks: CollectionConfig = {
             const activeCases = await req.payload.find({
                 collection: "cases",
                 depth: 0,
-                limit: 100,
                 pagination: false,
                 overrideAccess: true,
                 where: {

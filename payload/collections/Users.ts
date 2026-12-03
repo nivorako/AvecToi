@@ -1,4 +1,10 @@
-import type { CollectionConfig } from "payload";
+import type { CollectionConfig, PayloadRequest } from "payload";
+
+// `isStaff` is a platform-level flag (support/back-office), independent from
+// CareGroup roles which live on `memberships`. Only staff users may grant it
+// and only staff users can open the /admin panel.
+const isStaffUser = (req: PayloadRequest): boolean =>
+    (req.user as { isStaff?: boolean } | null)?.isStaff === true;
 
 // ---------------------------------------------------------------------
 // Users
@@ -60,6 +66,10 @@ export const Users: CollectionConfig = {
         },
     ],
     access: {
+        // Only platform staff can open the /admin panel.
+        // CareGroup admins keep full rights on their own CareGroup through
+        // the collection-level ACLs (multi-tenant isolation is unchanged).
+        admin: ({ req }) => isStaffUser(req),
         create: async ({ req }) => {
             if (!req.user) return false;
 
@@ -92,7 +102,6 @@ export const Users: CollectionConfig = {
             const myMemberships = await req.payload.find({
                 collection: "memberships",
                 depth: 0,
-                limit: 100,
                 pagination: false,
                 where: {
                     user: {
@@ -116,7 +125,6 @@ export const Users: CollectionConfig = {
             const membershipsInMyCareGroups = await req.payload.find({
                 collection: "memberships",
                 depth: 0,
-                limit: 1000,
                 pagination: false,
                 where: {
                     careGroup: {
@@ -154,6 +162,27 @@ export const Users: CollectionConfig = {
             name: "name",
             type: "text",
             required: true,
+        },
+        {
+            name: "isStaff",
+            type: "checkbox",
+            defaultValue: false,
+            // Required so the flag is present in the JWT (and thus on
+            // req.user) for the access.admin check above.
+            saveToJWT: true,
+            // Nobody can set or change this flag through the public API —
+            // not even the user themselves. It can only be granted via a
+            // server-side script (payload local API + overrideAccess) or
+            // directly in the database. This prevents privilege escalation.
+            access: {
+                create: () => false,
+                update: () => false,
+            },
+            admin: {
+                position: "sidebar",
+                description:
+                    "Réservé à l'équipe plateforme. Donne accès au panneau d'administration Payload.",
+            },
         },
     ],
 };

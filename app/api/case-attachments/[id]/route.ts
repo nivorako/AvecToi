@@ -125,7 +125,9 @@ async function canManageAttachment(args: {
     const canManage =
         role === "admin" ||
         role === "family" ||
-        (role === "professional" && relatedCase.type === "medical");
+        (role === "professional" &&
+            relatedCase.type === "medical" &&
+            relatedCase.sensitivity !== "high");
 
     if (!canManage) {
         return { ok: false, status: 403, message: "Forbidden" };
@@ -205,15 +207,8 @@ export async function PATCH(
         return Response.json(updated);
     } catch (err) {
         console.error("case-attachments.patch.error", { id, err });
-        const errorMessage = err instanceof Error ? err.message : String(err);
-        const errorName = err instanceof Error ? err.name : "UnknownError";
         return Response.json(
-            {
-                error: "Failed to update attachment",
-                id,
-                errorName,
-                errorMessage,
-            },
+            { error: "Failed to update attachment" },
             { status: 500 },
         );
     }
@@ -250,7 +245,6 @@ export async function DELETE(
         return Response.json(deleted);
     } catch (err) {
         console.error("case-attachments.delete.error", { id, err });
-        const errorMessage = err instanceof Error ? err.message : String(err);
         const errorName = err instanceof Error ? err.name : "UnknownError";
 
         if (errorName === "ErrorDeletingFile") {
@@ -293,12 +287,7 @@ export async function DELETE(
         }
 
         return Response.json(
-            {
-                error: "Failed to delete attachment",
-                id,
-                errorName,
-                errorMessage,
-            },
+            { error: "Failed to delete attachment" },
             { status: 500 },
         );
     }

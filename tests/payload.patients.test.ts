@@ -263,7 +263,6 @@ describe("Payload — Patients", () => {
         const res = await payload.find({
             collection: "patients",
             depth: 0,
-            limit: 100,
             pagination: false,
             user: adminB,
             overrideAccess: false,
@@ -275,7 +274,6 @@ describe("Payload — Patients", () => {
         const res2 = await payload.find({
             collection: "patients",
             depth: 0,
-            limit: 100,
             pagination: false,
             user: adminA,
             overrideAccess: false,
@@ -300,7 +298,6 @@ describe("Payload — Patients", () => {
         const memberships = await payload.find({
             collection: "memberships",
             depth: 0,
-            limit: 50,
             pagination: false,
             user: admin,
             overrideAccess: false,

@@ -64,7 +64,6 @@ async function buildProfessionalWhere(
     const medicalCases = await req.payload.find({
         collection: "cases",
         depth: 0,
-        limit: 100,
         pagination: false,
         overrideAccess: true,
         where: {
@@ -79,6 +78,11 @@ async function buildProfessionalWhere(
                         equals: "medical",
                     },
                 },
+                {
+                    sensitivity: {
+                        not_equals: "high",
+                    },
+                },
             ],
         },
     });
@@ -90,7 +94,6 @@ async function buildProfessionalWhere(
     const medicalTasks = await req.payload.find({
         collection: "tasks",
         depth: 0,
-        limit: 500,
         pagination: false,
         overrideAccess: true,
         where: {
@@ -188,7 +191,10 @@ export const TaskAttachments: CollectionConfig = {
                     // - professional: can attach docs only to medical tasks
                     if (role === "admin" || role === "family") return true;
                     if (role === "professional") {
-                        return relatedCase?.type === "medical";
+                        return (
+                            relatedCase?.type === "medical" &&
+                            relatedCase?.sensitivity !== "high"
+                        );
                     }
 
                     return false;
@@ -199,7 +205,6 @@ export const TaskAttachments: CollectionConfig = {
                     const myMemberships = await req.payload.find({
                         collection: "memberships",
                         depth: 0,
-                        limit: 100,
                         pagination: false,
                         where: {
                             user: {
@@ -264,22 +269,74 @@ export const TaskAttachments: CollectionConfig = {
                      *
                      * Only attachments explicitly marked "patient"
                      * are visible to the patient.
+                     *
+                     * Attachments of high-sensitivity cases stay
+                     * admin/family only.
                      */
                     if (patientCareGroupIDs.length > 0) {
-                        or.push({
-                            and: [
-                                {
-                                    careGroup: {
-                                        in: patientCareGroupIDs,
+                        const nonSensitiveCases = await req.payload.find({
+                            collection: "cases",
+                            depth: 0,
+                            pagination: false,
+                            overrideAccess: true,
+                            where: {
+                                and: [
+                                    {
+                                        careGroup: {
+                                            in: patientCareGroupIDs,
+                                        },
                                     },
-                                },
-                                {
-                                    visibility: {
-                                        equals: "patient",
+                                    {
+                                        sensitivity: {
+                                            not_equals: "high",
+                                        },
                                     },
-                                },
-                            ],
+                                ],
+                            },
                         });
+                        const nonSensitiveCaseIDs =
+                            nonSensitiveCases.docs.map(
+                                (caseDoc) => caseDoc.id,
+                            );
+
+                        const nonSensitiveTasks =
+                            nonSensitiveCaseIDs.length > 0
+                                ? await req.payload.find({
+                                      collection: "tasks",
+                                      depth: 0,
+                                      pagination: false,
+                                      overrideAccess: true,
+                                      where: {
+                                          case: {
+                                              in: nonSensitiveCaseIDs,
+                                          },
+                                      },
+                                  })
+                                : { docs: [] };
+                        const nonSensitiveTaskIDs =
+                            nonSensitiveTasks.docs.map((task) => task.id);
+
+                        if (nonSensitiveTaskIDs.length > 0) {
+                            or.push({
+                                and: [
+                                    {
+                                        careGroup: {
+                                            in: patientCareGroupIDs,
+                                        },
+                                    },
+                                    {
+                                        task: {
+                                            in: nonSensitiveTaskIDs,
+                                        },
+                                    },
+                                    {
+                                        visibility: {
+                                            equals: "patient",
+                                        },
+                                    },
+                                ],
+                            });
+                        }
                     }
 
                     return { or } as Where;
@@ -290,7 +347,6 @@ export const TaskAttachments: CollectionConfig = {
                     const myMemberships = await req.payload.find({
                         collection: "memberships",
                         depth: 0,
-                        limit: 100,
                         pagination: false,
                         where: {
                             user: {
@@ -343,7 +399,6 @@ export const TaskAttachments: CollectionConfig = {
                     const myMemberships = await req.payload.find({
                         collection: "memberships",
                         depth: 0,
-                        limit: 100,
                         pagination: false,
                         where: {
                             user: {

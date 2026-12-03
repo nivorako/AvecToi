@@ -64,10 +64,13 @@ export const CaseInformations: CollectionConfig = {
             }
 
             if (role === "professional") {
-                return relatedCase.type === "medical";
+                return (
+                    relatedCase.type === "medical" &&
+                    relatedCase.sensitivity !== "high"
+                );
             }
 
-            return false; 
+            return false;
         },
 
         read: async ({ req }) => {
@@ -154,6 +157,7 @@ export const CaseInformations: CollectionConfig = {
                         and: [
                             { careGroup: { in: professionalCareGroupIDs } },
                             { type: { equals: "medical" } },
+                            { sensitivity: { not_equals: "high" } },
                         ],
                     },
                 });
@@ -180,20 +184,52 @@ export const CaseInformations: CollectionConfig = {
              * "internal" is therefore excluded here.
              */
             if (patientCareGroupIDs.length > 0) {
-                or.push({
-                    and: [
-                        {
-                            careGroup: {
-                                in: patientCareGroupIDs,
+                const nonSensitiveCases = await req.payload.find({
+                    collection: "cases",
+                    depth: 0,
+                    pagination: false,
+                    overrideAccess: true,
+                    where: {
+                        and: [
+                            {
+                                careGroup: {
+                                    in: patientCareGroupIDs,
+                                },
                             },
-                        },
-                        {
-                            visibility: {
-                                equals: "patient",
+                            {
+                                sensitivity: {
+                                    not_equals: "high",
+                                },
                             },
-                        },
-                    ],
+                        ],
+                    },
                 });
+
+                const nonSensitiveCaseIDs = nonSensitiveCases.docs.map(
+                    (c) => c.id,
+                );
+
+                if (nonSensitiveCaseIDs.length > 0) {
+                    or.push({
+                        and: [
+                            {
+                                careGroup: {
+                                    in: patientCareGroupIDs,
+                                },
+                            },
+                            {
+                                case: {
+                                    in: nonSensitiveCaseIDs,
+                                },
+                            },
+                            {
+                                visibility: {
+                                    equals: "patient",
+                                },
+                            },
+                        ],
+                    });
+                }
             };
 
             if (or.length === 0) {
@@ -260,6 +296,7 @@ export const CaseInformations: CollectionConfig = {
                         and: [
                             { careGroup: { in: professionalEditableCareGroupIDs } },
                             { type: { equals: "medical" } },
+                            { sensitivity: { not_equals: "high" } },
                         ],
                     },
                 });
