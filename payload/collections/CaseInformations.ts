@@ -337,6 +337,8 @@ export const CaseInformations: CollectionConfig = {
                 },
             });
 
+            const or: Where[] = [];
+
             const adminOrFamilyCareGroupIDs = memberships.docs
                 .filter(
                     (membership) =>
@@ -346,14 +348,57 @@ export const CaseInformations: CollectionConfig = {
                 .map((membership) => getRelationshipID(membership.careGroup))
                 .filter(Boolean);
 
-            if (adminOrFamilyCareGroupIDs.length === 0) {
+            const professionalCareGroupIDs = memberships.docs
+                .filter(
+                    (membership) =>
+                        membership.role === "professional" 
+                )
+                .map((membership) => getRelationshipID(membership.careGroup))
+                .filter(Boolean);
+
+            if (adminOrFamilyCareGroupIDs.length > 0) {
+                or.push({
+                    careGroup: {
+                        in: adminOrFamilyCareGroupIDs,
+                    },
+                });
+            };
+            
+            if (professionalCareGroupIDs.length > 0) {
+
+                const medicalCases = await req.payload.find({
+                    collection: "cases",
+                    depth: 0,
+                    pagination: false,
+                    overrideAccess: true,
+                    where: {
+                        and: [
+                            { careGroup: { in: professionalCareGroupIDs } },
+                            { type: { equals: "medical" } },
+                            { sensitivity: { not_equals: "high" } },
+                        ],
+                    },
+                });
+
+                const medicalCaseIDs = medicalCases.docs.map((c) => c.id);
+
+                if (medicalCaseIDs.length > 0) {
+                    or.push({
+                        and: [
+                            { careGroup: { in: professionalCareGroupIDs } },
+                            { case: { in: medicalCaseIDs } },
+                        ],
+                    });
+                };
+
+            };
+
+            if (or.length === 0) {
                 return false;
             }
 
             return {
-                careGroup: {
-                    in: adminOrFamilyCareGroupIDs,
-                },
+                or,
             } as Where;
         },
     },

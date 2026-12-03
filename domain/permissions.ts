@@ -52,6 +52,10 @@ export const PERMISSION_OPTIONS = [
         label: "Modifier une information de dossier",
         value: "caseInformations.update",
     },
+    {
+        label: "Supprimer une information de dossier",
+        value: "caseInformations.delete",
+    },
 
     // ─────────────────────────────────────────────
     // Case Notes

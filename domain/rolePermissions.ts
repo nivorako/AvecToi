@@ -143,8 +143,10 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
         "cases.update",
 
         // Case Informations
+        "caseInformations.create",
         "caseInformations.read",
         "caseInformations.update",
+        "caseInformations.delete",
 
         // Case Documents
         "caseDocuments.read",
