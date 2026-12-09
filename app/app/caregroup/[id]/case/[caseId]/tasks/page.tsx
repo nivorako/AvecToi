@@ -75,11 +75,16 @@ export default async function TasksPage({params}: {params: Promise <{id: string;
 
     // calculer les permissions
     const canCreateTask =
-    !isArchived && (
-        membership?.role === "admin" ||
-        membership?.role === "family" ||
-        (membership?.role === "professional" && isMedical)
-    );
+        !isArchived && (
+            membership?.role === "admin" ||
+            membership?.role === "family" ||
+            (membership?.role === "professional" && isMedical)
+        );
+
+    const canDeleteTask =
+        !isArchived &&
+        (membership?.role === "admin" || membership?.role === "family");
+
     //récupérer tasks
     const tasks = await payloadREST<{ docs: Task[] }>(
         `/api/tasks?where[case][equals]=${encodeURIComponent(caseId)}&limit=50&depth=1`,
@@ -105,7 +110,8 @@ export default async function TasksPage({params}: {params: Promise <{id: string;
     const users = careGroupMembers.docs
         .map((m) => m.user)
         .filter((u): u is { id: string; name?: string } => u !== null && typeof u === "object");
-
+    
+    
     // Définir createTask(formData: FormData)
     async function createTask(formData: FormData) {
         "use server";
@@ -209,6 +215,7 @@ export default async function TasksPage({params}: {params: Promise <{id: string;
                                 assignedTo={typeof task.assignedTo === "object" 
                                     ? (task.assignedTo?.name || task.assignedTo?.id) 
                                     : task.assignedTo}
+                                canDelete={canDeleteTask && task.status !== "done"}
                             />
                                 
                         ))
@@ -235,6 +242,7 @@ export default async function TasksPage({params}: {params: Promise <{id: string;
                                     assignedTo={typeof task.assignedTo === "object" 
                                         ? (task.assignedTo?.name || task.assignedTo?.id) 
                                         : task.assignedTo}
+                                    canDelete={canDeleteTask && task.status !== "done"}
                                 />
                             ))
                         )}
@@ -260,6 +268,7 @@ export default async function TasksPage({params}: {params: Promise <{id: string;
                                     assignedTo={typeof task.assignedTo === "object" 
                                         ? (task.assignedTo?.name || task.assignedTo?.id) 
                                         : task.assignedTo}
+                                    canDelete={canDeleteTask && task.status !== "done"}
                                 />
                                     
                                 

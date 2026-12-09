@@ -398,6 +398,88 @@ describe("Tasks Next route handlers", () => {
     });
 
     // =========================================================================
+    // PATCH — refusé pour un professionnel sur un dossier médical archivé
+    // =========================================================================
+    test("PATCH /api/tasks/:id retourne 403 pour un professionnel sur un dossier médical archivé", async () => {
+        const seeded = await seedProfessionalTask({
+            caseType: "medical",
+            caseStatus: "archived",
+            suffix: "archived-medical-patch",
+        });
+
+        jest.resetModules();
+        mockAuthAs(seeded.professional.id);
+
+        const mod = await import("@/app/api/tasks/[id]/route");
+
+        const res = await mod.PATCH(
+            new Request(`${ORIGIN}/api/tasks/${seeded.task.id}`, {
+                method: "PATCH",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ status: "done" }),
+            }),
+            { params: Promise.resolve({ id: seeded.task.id }) },
+        );
+
+        expect(res.status).toBe(403);
+        await expect(res.text()).resolves.toBe("Archived cases are read-only");
+    });
+
+    // =========================================================================
+    // PATCH — refusé pour un professionnel sur un dossier non médical actif bloqué par archivage
+    // =========================================================================
+    test("PATCH /api/tasks/:id retourne 403 pour un professionnel sur un dossier non médical actif", async () => {
+        const seeded = await seedProfessionalTask({
+            caseType: "other",
+            caseStatus: "active",
+            suffix: "non-medical-patch",
+        });
+
+        jest.resetModules();
+        mockAuthAs(seeded.professional.id);
+
+        const mod = await import("@/app/api/tasks/[id]/route");
+
+        const res = await mod.PATCH(
+            new Request(`${ORIGIN}/api/tasks/${seeded.task.id}`, {
+                method: "PATCH",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ status: "done" }),
+            }),
+            { params: Promise.resolve({ id: seeded.task.id }) },
+        );
+
+        expect(res.status).toBe(403);
+    });
+
+    // =========================================================================
+    // PATCH — autorisé pour un professionnel sur un dossier médical actif
+    // =========================================================================
+    test("PATCH /api/tasks/:id passe pour un professionnel sur un dossier médical actif", async () => {
+        const seeded = await seedProfessionalTask({
+            caseType: "medical",
+            caseStatus: "active",
+            suffix: "active-medical-patch",
+        });
+
+        jest.resetModules();
+        mockAuthAs(seeded.professional.id);
+
+        const mod = await import("@/app/api/tasks/[id]/route");
+
+        const res = await mod.PATCH(
+            new Request(`${ORIGIN}/api/tasks/${seeded.task.id}`, {
+                method: "PATCH",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ status: "done" }),
+            }),
+            { params: Promise.resolve({ id: seeded.task.id }) },
+        );
+
+        expect(res.status).toBe(200);
+    });
+
+    // =========================================================================
     // DELETE — l'admin peut supprimer une tâche non terminée
     // =========================================================================
     test("DELETE /api/tasks/:id supprime la tâche (admin)", async () => {
@@ -440,6 +522,36 @@ describe("Tasks Next route handlers", () => {
         });
 
         expect(res.status).toBe(400);
+    });
+
+    test("DELETE /api/tasks/:id retourne 403 pour un professionnel même sur un dossier médical actif", async () => {
+        const seeded = await seedProfessionalTask({
+            caseType: "medical",
+            caseStatus: "active",
+            suffix: "pro-delete",
+        });
+
+        jest.resetModules();
+        mockAuthAs(seeded.professional.id);
+
+        const mod = await import("@/app/api/tasks/[id]/route");
+
+        const res = await mod.DELETE(
+            new Request(`${ORIGIN}/api/tasks/${seeded.task.id}`, {
+                method: "DELETE",
+            }),
+            { params: Promise.resolve({ id: seeded.task.id }) },
+        );
+
+        expect(res.status).toBe(403);
+
+        // La tâche n'a pas été supprimée
+        const stillThere = (await payload.findByID({
+            collection: "tasks",
+            id: seeded.task.id,
+            overrideAccess: true,
+        })) as { id: string };
+        expect(stillThere.id).toBe(seeded.task.id);
     });
 
     test("POST /api/task-attachments/upload lets a professional upload to an active medical case", async () => {

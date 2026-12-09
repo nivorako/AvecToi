@@ -135,6 +135,85 @@ describe("Payload — Tasks", () => {
         expect(relationshipToID(task.patient)).toBe(patient.id);
     });
 
+    it("professional cannot update a task in an active non-medical case", async () => {
+        const admin = await createUser(payload, { email: "a@x.com", password: "password", name: "Admin" });
+        const professional = await createUser(payload, { email: "p@x.com", password: "password", name: "Pro" });
+        const careGroup = await createCareGroupAsAdmin(payload, { admin, name: "CG" });
+
+        await addMembership(payload, {
+            actingUser: admin,
+            careGroupID: careGroup.id,
+            userID: professional.id,
+            role: "professional",
+        });
+
+        const patient = await createPatient(payload, {
+            actingUser: admin, careGroupID: careGroup.id, firstName: "P", lastName: "T",
+        });
+
+        const otherCase = await createCase(payload, {
+            actingUser: admin, careGroupID: careGroup.id,
+            patientID: patient.id, title: "Other", type: "other",
+        });
+
+        const task = await createTask(payload, {
+            actingUser: admin, caseID: otherCase.id, title: "Task",
+        });
+
+        await expect(
+            payload.update({
+                collection: "tasks",
+                id: task.id,
+                data: { title: "Forbidden" },
+                user: professional,
+                overrideAccess: false,
+            }),
+        ).rejects.toBeTruthy();
+    });
+
+    it("professional cannot update a task in an archived medical case", async () => {
+        const admin = await createUser(payload, { email: "a@x.com", password: "password", name: "Admin" });
+        const professional = await createUser(payload, { email: "p@x.com", password: "password", name: "Pro" });
+        const careGroup = await createCareGroupAsAdmin(payload, { admin, name: "CG" });
+
+        await addMembership(payload, {
+            actingUser: admin, careGroupID: careGroup.id,
+            userID: professional.id, role: "professional",
+        });
+
+        const patient = await createPatient(payload, {
+            actingUser: admin, careGroupID: careGroup.id, firstName: "P", lastName: "T",
+        });
+
+        const medicalCase = await createCase(payload, {
+            actingUser: admin, careGroupID: careGroup.id,
+            patientID: patient.id, title: "Medical", type: "medical",
+        });
+
+        const task = await createTask(payload, {
+            actingUser: admin, caseID: medicalCase.id, title: "Task",
+        });
+
+        // L'admin archive le dossier
+        await payload.update({
+            collection: "cases",
+            id: medicalCase.id,
+            data: { status: "archived" },
+            user: admin,
+            overrideAccess: false,
+        });
+
+        await expect(
+            payload.update({
+                collection: "tasks",
+                id: task.id,
+                data: { title: "Forbidden" },
+                user: professional,
+                overrideAccess: false,
+            }),
+        ).rejects.toBeTruthy();
+    });
+
     it("professional can read medical tasks but not other tasks", async () => {
         const admin = await createUser(payload, {
             email: "admin-tasks@example.com",
