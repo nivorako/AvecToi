@@ -398,6 +398,108 @@ describe("Tasks Next route handlers", () => {
     });
 
     // =========================================================================
+    // PATCH — refusé pour un patient même sur un dossier médical actif
+    // canUpdate n'inclut pas le rôle "patient" (contrairement au professionnel)
+    // =========================================================================
+    test("PATCH /api/tasks/:id retourne 403 pour un patient sur un dossier médical actif", async () => {
+        const seeded = await seedProfessionalTask({
+            caseType: "medical",
+            caseStatus: "active",
+            suffix: "patient-active-medical",
+        });
+
+        const patientUser = (await payload.create({
+            collection: "users",
+            data: {
+                email: "patient-medical@test.com",
+                password: "password",
+                name: "Patient",
+            },
+            overrideAccess: true,
+        })) as { id: string };
+
+        await payload.create({
+            collection: "memberships",
+            data: {
+                careGroup: seeded.careGroup.id,
+                user: patientUser.id,
+                role: "patient",
+            },
+            overrideAccess: true,
+            context: { invitationAcceptance: true },
+        });
+
+        jest.resetModules();
+        mockAuthAs(patientUser.id);
+
+        const mod = await import("@/app/api/tasks/[id]/route");
+
+        const res = await mod.PATCH(
+            new Request(`${ORIGIN}/api/tasks/${seeded.task.id}`, {
+                method: "PATCH",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ status: "done" }),
+            }),
+            { params: Promise.resolve({ id: seeded.task.id }) },
+        );
+
+        expect(res.status).toBe(403);
+    });
+
+        // =========================================================================
+    // PATCH — sous-tâches refusées pour un patient sur un dossier médical actif
+    // canUpdate s'exécute avant req.json() : le body subtasks n'est même pas lu
+    // =========================================================================
+    test("PATCH /api/tasks/:id retourne 403 lorsqu'un patient ajoute une sous-tâche sur un dossier médical actif", async () => {
+        const seeded = await seedProfessionalTask({
+            caseType: "medical",
+            caseStatus: "active",
+            suffix: "patient-subtask-medical",
+        });
+
+        const patientUser = (await payload.create({
+            collection: "users",
+            data: {
+                email: "patient-subtask@test.com",
+                password: "password",
+                name: "Patient",
+            },
+            overrideAccess: true,
+        })) as { id: string };
+
+        await payload.create({
+            collection: "memberships",
+            data: {
+                careGroup: seeded.careGroup.id,
+                user: patientUser.id,
+                role: "patient",
+            },
+            overrideAccess: true,
+            context: { invitationAcceptance: true },
+        });
+
+        jest.resetModules();
+        mockAuthAs(patientUser.id);
+
+        const mod = await import("@/app/api/tasks/[id]/route");
+
+        const res = await mod.PATCH(
+            new Request(`${ORIGIN}/api/tasks/${seeded.task.id}`, {
+                method: "PATCH",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({
+                    subtasks: [
+                        { title: "Sous-tâche patient", completed: false },
+                    ],
+                }),
+            }),
+            { params: Promise.resolve({ id: seeded.task.id }) },
+        );
+
+        expect(res.status).toBe(403);
+    });
+    
+    // =========================================================================
     // PATCH — refusé pour un professionnel sur un dossier médical archivé
     // =========================================================================
     test("PATCH /api/tasks/:id retourne 403 pour un professionnel sur un dossier médical archivé", async () => {

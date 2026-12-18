@@ -30,7 +30,7 @@ describe("Payload — Tasks", () => {
         await cleanCollections(payload);
     });
 
-    it("patient can read tasks in their caregroup but cannot create tasks", async () => {
+    it("patient can read tasks in their caregroup but cannot create nor delete tasks", async () => {
         const admin = await createUser(payload, {
             email: "admin-patient-tasks@example.com",
             password: "password",
@@ -91,6 +91,77 @@ describe("Payload — Tasks", () => {
             payload.create({
                 collection: "tasks",
                 data: { case: caseDoc.id, title: "Patient task", status: "todo" },
+                user: patientUser,
+                overrideAccess: false,
+            }),
+        ).rejects.toBeTruthy();
+
+        await expect(
+            payload.delete({
+                collection: "tasks",
+                id: task.id,
+                user: patientUser,
+                overrideAccess: false,
+            }),
+        ).rejects.toBeTruthy();
+    });
+
+    it("patient cannot update subtasks on a task in an active medical case", async () => {
+        const admin = await createUser(payload, {
+            email: "admin-patient-subtasks@example.com",
+            password: "password",
+            name: "Admin",
+        });
+
+        const patientUser = await createUser(payload, {
+            email: "patient-subtasks@example.com",
+            password: "password",
+            name: "Patient",
+        });
+
+        const careGroup = await createCareGroupAsAdmin(payload, {
+            admin,
+            name: "CG",
+        });
+
+        await addMembership(payload, {
+            actingUser: admin,
+            careGroupID: careGroup.id,
+            userID: patientUser.id,
+            role: "patient",
+        });
+
+        const patient = await createPatient(payload, {
+            actingUser: admin,
+            careGroupID: careGroup.id,
+            firstName: "P",
+            lastName: "T",
+            userID: patientUser.id,
+        });
+
+        const medicalCase = await createCase(payload, {
+            actingUser: admin,
+            careGroupID: careGroup.id,
+            patientID: patient.id,
+            title: "Medical",
+            type: "medical",
+        });
+
+        const task = await createTask(payload, {
+            actingUser: admin,
+            caseID: medicalCase.id,
+            title: "Task",
+        });
+
+        await expect(
+            payload.update({
+                collection: "tasks",
+                id: task.id,
+                data: {
+                    subtasks: [
+                        { title: "Sous-tâche", completed: false },
+                    ],
+                },
                 user: patientUser,
                 overrideAccess: false,
             }),

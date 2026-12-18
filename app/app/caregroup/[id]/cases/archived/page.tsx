@@ -2,6 +2,8 @@ import { restoreCase } from "../../case/action";
 import { requireUser } from "@/lib/requireUser";
 import { payloadREST } from "@/lib/payloadRest";
 
+import Link from "next/link";
+
 type Case = {
     id: string;
     title?: string;
@@ -167,12 +169,12 @@ export default async function ArchivedCasesPage({
                                             Dernière activité :{" "}
                                             {formatLastActivity(caseItem.updatedAt)}
                                         </p>
-                                        <a
+                                        <Link
                                             href={`/app/caregroup/${id}/case/${caseItem.id}`}
                                             className="mt-3 inline-block text-sm font-medium text-primary hover:underline"
                                         >
                                             Consulter →
-                                        </a>
+                                        </Link>
                                     </div>
                                 </div>
                             </div>
